@@ -1,10 +1,6 @@
-
 package menu;
 
-import model.Book;
-import model.DVD;
 import model.Item;
-import model.Magazine;
 import model.User;
 import service.AdminService;
 import service.ItemService;
@@ -12,7 +8,6 @@ import service.UserService;
 
 import java.sql.SQLException;
 import java.util.List;
-import java.util.Map;
 import java.util.Scanner;
 
 public class AdminMenu extends Menu {
@@ -35,49 +30,213 @@ public class AdminMenu extends Menu {
     int choice;
 
     do {
-      System.out.println("\n========== ADMIN MENU ==========");
-      System.out.println("1. View All Items");
-      System.out.println("2. Add Item");
-      System.out.println("3. Remove Item");
-      System.out.println("4. View All Users");
-      System.out.println("5. Activate / Deactivate User");
-      System.out.println("6. Delete User");
-      System.out.println("7. View Item Type Settings");
-      System.out.println("8. Update Item Type Settings");
-      System.out.println("9. View Item Statistics");
-      System.out.println("10. View Loan Statistics");
-      System.out.println("11. View Fine Statistics");
-      System.out.println("0. Logout");
-      System.out.print("Choose an option: ");
+      System.out.println("\n===== Welcome, " + user.getName() + " (Admin) =====");
+      System.out.println("Users");
+      System.out.println("1. Show all users");
+      System.out.println("2. Search user by name");
+      System.out.println("3. Add a librarian");
+      System.out.println("4. Add an admin");
+      System.out.println("5. Deactivate a user");
+      System.out.println("6. Activate a user");
+      System.out.println("7. Reset a user's password");
+      System.out.println("Items");
+      System.out.println("8. Show all items");
+      System.out.println("9. Search by title");
+      System.out.println("10. Change loan period and fine");
+      System.out.println("Account");
+      System.out.println("11. Change password");
+      System.out.println("12. Log out");
+      System.out.print("Choose: ");
 
       choice = readInt();
 
       try {
         switch (choice) {
-          case 1 -> viewAllItems();
-          case 2 -> addItem();
-          case 3 -> removeItem();
-          case 4 -> viewAllUsers();
-          case 5 -> updateUserStatus(user);
-          case 6 -> deleteUser(user);
-          case 7 -> viewItemTypeSettings(user);
-          case 8 -> updateItemTypeSettings(user);
-          case 9 -> viewItemStatistics(user);
-          case 10 -> viewLoanStatistics(user);
-          case 11 -> viewFineStatistics(user);
-          case 0 -> System.out.println("Logging out...");
+          case 1 -> viewAllUsers(user);
+          case 2 -> searchUsersByName(user);
+          case 3 -> addLibrarian(user);
+          case 4 -> addAdmin(user);
+          case 5 -> updateUserStatus(user, false);
+          case 6 -> updateUserStatus(user, true);
+          case 7 -> resetUserPassword(user);
+          case 8 -> viewAllItems();
+          case 9 -> searchItemsByTitle();
+          case 10 -> updateItemTypeSettings(user);
+          case 11 -> changePassword(user);
+          case 12 -> System.out.println("Logging out...");
           default -> System.out.println("Invalid option.");
         }
 
       } catch (SQLException e) {
         System.out.println("Database error: " + e.getMessage());
 
-      } catch (IllegalArgumentException | IllegalStateException e) {
+      } catch (IllegalArgumentException
+          | IllegalStateException
+          | SecurityException e) {
         System.out.println("Operation failed: " + e.getMessage());
       }
 
-    } while (choice != 0);
+    } while (choice != 12);
   }
+
+  // ==================== User Management ====================
+
+  private void viewAllUsers(User admin) throws SQLException {
+
+    List<User> users = adminService.getAllUsers(admin.getId());
+
+    if (users.isEmpty()) {
+      System.out.println("No users found.");
+      return;
+    }
+
+    System.out.println("\n========== ALL USERS ==========");
+
+    for (User user : users) {
+      displayUser(user);
+    }
+  }
+
+  private void searchUsersByName(User admin) throws SQLException {
+
+    System.out.print("Enter user name: ");
+    String name = scanner.nextLine().trim();
+
+    List<User> users = adminService.searchUsersByName(
+        admin.getId(), name);
+
+    if (users.isEmpty()) {
+      System.out.println("No matching users found.");
+      return;
+    }
+
+    System.out.println("\n========== SEARCH RESULTS ==========");
+
+    for (User user : users) {
+      displayUser(user);
+    }
+  }
+
+  private void addLibrarian(User admin) throws SQLException {
+
+    System.out.println("\n========== ADD LIBRARIAN ==========");
+
+    System.out.print("Enter name: ");
+    String name = scanner.nextLine();
+
+    System.out.print("Enter phone: ");
+    String phone = scanner.nextLine();
+
+    System.out.print("Enter username: ");
+    String username = scanner.nextLine();
+
+    System.out.print("Enter password: ");
+    String password = scanner.nextLine();
+
+    boolean added = adminService.addLibrarian(
+        admin.getId(),
+        name,
+        phone,
+        username,
+        password);
+
+    if (added) {
+      System.out.println("Librarian added successfully.");
+    } else {
+      System.out.println("Failed to add librarian.");
+    }
+  }
+
+  private void addAdmin(User admin) throws SQLException {
+
+    System.out.println("\n========== ADD ADMIN ==========");
+
+    System.out.print("Enter name: ");
+    String name = scanner.nextLine();
+
+    System.out.print("Enter phone: ");
+    String phone = scanner.nextLine();
+
+    System.out.print("Enter username: ");
+    String username = scanner.nextLine();
+
+    System.out.print("Enter password: ");
+    String password = scanner.nextLine();
+
+    boolean added = adminService.addAdmin(
+        admin.getId(),
+        name,
+        phone,
+        username,
+        password);
+
+    if (added) {
+      System.out.println("Admin added successfully.");
+    } else {
+      System.out.println("Failed to add admin.");
+    }
+  }
+
+  private void updateUserStatus(User admin, boolean active)
+      throws SQLException {
+
+    System.out.print("Enter user ID: ");
+    int userId = readInt();
+
+    if (userId <= 0) {
+      System.out.println("Invalid user ID.");
+      return;
+    }
+
+    boolean updated = adminService.updateUserStatus(
+        admin.getId(),
+        userId,
+        active);
+
+    if (updated) {
+      System.out.println(
+          active
+              ? "User activated successfully."
+              : "User deactivated successfully.");
+    } else {
+      System.out.println("User status could not be updated.");
+    }
+  }
+
+  private void resetUserPassword(User admin) throws SQLException {
+
+    System.out.print("Enter user ID: ");
+    int userId = readInt();
+
+    if (userId <= 0) {
+      System.out.println("Invalid user ID.");
+      return;
+    }
+
+    System.out.print("Enter new password: ");
+    String newPassword = scanner.nextLine();
+
+    System.out.print("Confirm new password: ");
+    String confirmation = scanner.nextLine();
+
+    if (!newPassword.equals(confirmation)) {
+      System.out.println("Passwords do not match.");
+      return;
+    }
+
+    boolean updated = adminService.resetUserPassword(
+        admin.getId(),
+        userId,
+        newPassword);
+
+    if (updated) {
+      System.out.println("Password reset successfully.");
+    } else {
+      System.out.println("Password could not be reset.");
+    }
+  }
+
+  // ==================== Item Management ====================
 
   private void viewAllItems() throws SQLException {
 
@@ -95,168 +254,37 @@ public class AdminMenu extends Menu {
     }
   }
 
-  private void addItem() throws SQLException {
+  private void searchItemsByTitle() throws SQLException {
 
     System.out.print("Enter item title: ");
-    String title = scanner.nextLine();
+    String title = scanner.nextLine().trim();
 
-    System.out.println("Select item type:");
-    System.out.println("1. Book");
-    System.out.println("2. Magazine");
-    System.out.println("3. DVD");
-    System.out.print("Choose type: ");
-
-    int typeChoice = readInt();
-
-    System.out.print("Enter total copies: ");
-    int totalCopies = readInt();
-
-    Item item;
-
-    switch (typeChoice) {
-      case 1 -> item = new Book(title, totalCopies);
-      case 2 -> item = new Magazine(title, totalCopies);
-      case 3 -> item = new DVD(title, totalCopies);
-      default -> {
-        System.out.println("Invalid item type.");
-        return;
-      }
-    }
-
-    boolean added = itemService.addItem(item);
-
-    if (added) {
-      System.out.println("Item added successfully.");
-    } else {
-      System.out.println("Failed to add item.");
-    }
-  }
-
-  private void removeItem() throws SQLException {
-
-    System.out.print("Enter item ID: ");
-    int itemId = readInt();
-
-    boolean removed = itemService.removeItem(itemId);
-
-    if (removed) {
-      System.out.println("Item removed successfully.");
-    } else {
-      System.out.println("Item could not be removed.");
-    }
-  }
-
-  private void viewAllUsers() throws SQLException {
-
-    List<User> users = userService.getAllUsers();
-
-    if (users.isEmpty()) {
-      System.out.println("No users found.");
+    if (title.isBlank()) {
+      System.out.println("Search title cannot be empty.");
       return;
     }
 
-    System.out.println("\n========== ALL USERS ==========");
+    List<Item> items = itemService.searchItemsByTitle(title);
 
-    for (User user : users) {
-
-      System.out.println("\nUser ID: " + user.getId());
-      System.out.println("Name: " + user.getName());
-      System.out.println("Phone: " + user.getPhone());
-      System.out.println("Username: " + user.getUsername());
-      System.out.println("Role: " + user.userRole());
-      System.out.println("Status: "
-          + (user.isActive() ? "Active" : "Inactive"));
-      System.out.println("-----------------------------");
-    }
-  }
-
-  private void updateUserStatus(User admin) throws SQLException {
-
-    System.out.print("Enter user ID: ");
-    int userId = readInt();
-
-    System.out.println("1. Activate");
-    System.out.println("2. Deactivate");
-    System.out.print("Choose an option: ");
-
-    int statusChoice = readInt();
-
-    boolean active;
-
-    switch (statusChoice) {
-      case 1 -> active = true;
-      case 2 -> active = false;
-      default -> {
-        System.out.println("Invalid option.");
-        return;
-      }
-    }
-
-    boolean updated = adminService.updateUserStatus(
-        admin.getId(),
-        userId,
-        active);
-
-    if (updated) {
-      System.out.println("User status updated successfully.");
-    } else {
-      System.out.println("User status could not be updated.");
-    }
-  }
-
-  private void deleteUser(User admin) throws SQLException {
-
-    System.out.print("Enter user ID: ");
-    int userId = readInt();
-
-    System.out.print("Are you sure you want to delete this user? (yes/no): ");
-    String confirmation = scanner.nextLine().trim();
-
-    if (!confirmation.equalsIgnoreCase("yes")) {
-      System.out.println("Deletion cancelled.");
+    if (items.isEmpty()) {
+      System.out.println("No matching items found.");
       return;
     }
 
-    boolean deleted = adminService.deleteUser(
-        admin.getId(),
-        userId);
+    System.out.println("\n========== SEARCH RESULTS ==========");
 
-    if (deleted) {
-      System.out.println("User deleted successfully.");
-    } else {
-      System.out.println("User could not be deleted.");
-    }
-  }
-
-  private void viewItemTypeSettings(User admin) throws SQLException {
-
-    Map<String, Integer> settings = adminService.getItemTypeSettings(admin.getId());
-
-    System.out.println("\n========== ITEM TYPE SETTINGS ==========");
-
-    for (String type : List.of("BOOK", "MAGAZINE", "DVD")) {
-
-      System.out.println("\nType: " + type);
-
-      System.out.println(
-          "Loan Period: "
-              + settings.get(type + "_LOAN_PERIOD")
-              + " days");
-
-      System.out.println(
-          "Daily Fine: "
-              + settings.get(type + "_DAILY_FINE")
-              + " EGP");
+    for (Item item : items) {
+      displayItem(item);
     }
   }
 
   private void updateItemTypeSettings(User admin) throws SQLException {
 
-    System.out.println("Select item type:");
+    System.out.println("\nSelect item type:");
     System.out.println("1. Book");
     System.out.println("2. Magazine");
     System.out.println("3. DVD");
-    System.out.print("Choose type: ");
+    System.out.print("Choose: ");
 
     int typeChoice = readInt();
 
@@ -285,65 +313,54 @@ public class AdminMenu extends Menu {
         dailyFine);
 
     if (updated) {
-      System.out.println("Item type settings updated successfully.");
+      System.out.println("Item settings updated successfully.");
     } else {
-      System.out.println("Settings could not be updated.");
+      System.out.println("Item settings could not be updated.");
     }
   }
 
-  private void viewItemStatistics(User admin) throws SQLException {
+  // ==================== Account ====================
 
-    Map<String, int[]> statistics = adminService.getItemStatisticsByType(admin.getId());
+  private void changePassword(User admin) throws SQLException {
 
-    System.out.println("\n========== ITEM STATISTICS ==========");
+    System.out.print("Enter current password: ");
+    String oldPassword = scanner.nextLine();
 
-    for (String type : List.of("BOOK", "MAGAZINE", "DVD")) {
+    System.out.print("Enter new password: ");
+    String newPassword = scanner.nextLine();
 
-      int[] values = statistics.get(type);
+    System.out.print("Confirm new password: ");
+    String confirmation = scanner.nextLine();
 
-      if (values == null) {
-        continue;
-      }
+    if (!newPassword.equals(confirmation)) {
+      System.out.println("Passwords do not match.");
+      return;
+    }
 
-      System.out.println("\nType: " + type);
-      System.out.println("Number of Titles: " + values[0]);
-      System.out.println("Total Copies: " + values[1]);
+    boolean updated = userService.changePassword(
+        admin,
+        oldPassword,
+        newPassword);
+
+    if (updated) {
+      System.out.println("Password changed successfully.");
+    } else {
+      System.out.println("Password could not be changed.");
     }
   }
 
-  private void viewLoanStatistics(User admin) throws SQLException {
+  // ==================== Display Helpers ====================
 
-    Map<String, Integer> statistics = adminService.getLoanStatistics(admin.getId());
+  private void displayUser(User user) {
 
-    System.out.println("\n========== LOAN STATISTICS ==========");
-
-    System.out.println("Total Loans: "
-        + statistics.get("TOTAL"));
-
-    System.out.println("Active Loans: "
-        + statistics.get("ACTIVE"));
-
-    System.out.println("Returned Loans: "
-        + statistics.get("RETURNED"));
-
-    System.out.println("Overdue Loans: "
-        + statistics.get("OVERDUE"));
-  }
-
-  private void viewFineStatistics(User admin) throws SQLException {
-
-    Map<String, Long> statistics = adminService.getFineStatistics(admin.getId());
-
-    System.out.println("\n========== FINE STATISTICS ==========");
-
-    System.out.println("Total Fines: "
-        + statistics.get("TOTAL_FINES") + " EGP");
-
-    System.out.println("Loans with Fines: "
-        + statistics.get("FINED_LOANS"));
-
-    System.out.println("Highest Fine: "
-        + statistics.get("HIGHEST_FINE") + " EGP");
+    System.out.println("\nUser ID: " + user.getId());
+    System.out.println("Name: " + user.getName());
+    System.out.println("Phone: " + user.getPhone());
+    System.out.println("Username: " + user.getUsername());
+    System.out.println("Role: " + user.userRole());
+    System.out.println(
+        "Status: " + (user.isActive() ? "Active" : "Inactive"));
+    System.out.println("-----------------------------");
   }
 
   private void displayItem(Item item) {
@@ -360,7 +377,6 @@ public class AdminMenu extends Menu {
 
     try {
       return Integer.parseInt(scanner.nextLine().trim());
-
     } catch (NumberFormatException e) {
       return -1;
     }

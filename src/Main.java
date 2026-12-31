@@ -2,6 +2,7 @@
 import java.sql.SQLException;
 import java.util.Scanner;
 
+import model.Customer;
 import model.User;
 import service.UserService;
 import menu.AdminMenu;
@@ -17,53 +18,147 @@ public class Main {
 
       UserService userService = new UserService();
 
-      int attempts = 3;
-      User user = null;
+      boolean running = true;
 
-      while (attempts > 0) {
+      while (running) {
 
-        System.out.print("Username: ");
-        String username = scanner.nextLine();
+        System.out.println("\n===== LIBRARY =====");
+        System.out.println("1. Log in");
+        System.out.println("2. Register");
+        System.out.println("3. Exit");
+        System.out.print("Choose: ");
 
-        System.out.print("Password: ");
-        String password = scanner.nextLine();
+        int choice = readInt(scanner);
 
-        try {
-          user = userService.login(username, password);
+        switch (choice) {
 
-          if (user != null) {
-            System.out.println("\nLogin successful!");
-            System.out.println("Welcome " + user.getName());
-            break;
+          case 1 -> {
+            User user = login(scanner, userService);
+
+            if (user != null) {
+              Menu menu = switch (user.userRole()) {
+                case "CUSTOMER" -> new CustomerMenu(scanner);
+                case "LIBRARIAN" -> new LibrarianMenu(scanner);
+                case "ADMIN" -> new AdminMenu(scanner);
+                default -> throw new IllegalStateException(
+                    "Unknown user role: " + user.userRole());
+              };
+
+              menu.showMenu(user);
+            }
           }
 
-          attempts--;
-          System.out.println("Invalid credentials or inactive account.");
-          System.out.println("Remaining attempts: " + attempts);
+          case 2 -> register(scanner, userService);
 
-        } catch (SQLException e) {
-          System.out.println("Database error: " + e.getMessage());
-          return;
+          case 3 -> {
+            System.out.println("Goodbye.");
+            running = false;
+          }
+
+          default -> System.out.println("Invalid option.");
         }
       }
+    }
+  }
 
-      if (user == null) {
-        System.out.println("Maximum login attempts reached.");
-        return;
+  private static User login(
+      Scanner scanner,
+      UserService userService) {
+
+    int attempts = 3;
+
+    while (attempts > 0) {
+
+      System.out.print("Username: ");
+      String username = scanner.nextLine();
+
+      System.out.print("Password: ");
+      String password = scanner.nextLine();
+
+      try {
+
+        User user = userService.login(username, password);
+
+        if (user != null) {
+          System.out.println("\nLogin successful!");
+          System.out.println("Welcome " + user.getName());
+          return user;
+        }
+
+        attempts--;
+
+        System.out.println("Invalid credentials or inactive account.");
+        System.out.println("Remaining attempts: " + attempts);
+
+      } catch (SQLException e) {
+        System.out.println("Database error: " + e.getMessage());
+        return null;
       }
+    }
 
-      Menu menu = switch (user.userRole()) {
-        case "CUSTOMER" -> new CustomerMenu(scanner);
-        case "LIBRARIAN" -> new LibrarianMenu(scanner);
-        case "ADMIN" -> new AdminMenu(scanner);
-        default -> null;
-      };
+    System.out.println("Maximum login attempts reached.");
+    return null;
+  }
 
-      if (menu != null) {
-        menu.showMenu(user);
+  private static void register(
+      Scanner scanner,
+      UserService userService) {
+
+    System.out.println("\n===== CUSTOMER REGISTRATION =====");
+
+    System.out.print("Enter name: ");
+    String name = scanner.nextLine();
+
+    System.out.print("Enter phone: ");
+    String phone = scanner.nextLine();
+
+    System.out.print("Enter username: ");
+    String username = scanner.nextLine();
+
+    System.out.print("Enter password: ");
+    String password = scanner.nextLine();
+
+    System.out.print("Confirm password: ");
+    String confirmation = scanner.nextLine();
+
+    if (!password.equals(confirmation)) {
+      System.out.println("Passwords do not match.");
+      return;
+    }
+
+    Customer customer = new Customer(
+        0,
+        name,
+        phone,
+        username,
+        null);
+
+    try {
+
+      boolean registered = userService.registerCustomer(
+          customer,
+          password);
+
+      if (registered) {
+        System.out.println("Registration successful. You can now log in.");
       } else {
-        System.out.println("Invalid user role.");
+        System.out.println("Registration failed.");
       }
+
+    } catch (IllegalArgumentException e) {
+      System.out.println("Registration failed: " + e.getMessage());
+
+    } catch (SQLException e) {
+      System.out.println("Database error: " + e.getMessage());
+    }
+  }
+
+  private static int readInt(Scanner scanner) {
+
+    try {
+      return Integer.parseInt(scanner.nextLine().trim());
+    } catch (NumberFormatException e) {
+      return -1;
     }
   }
 }
