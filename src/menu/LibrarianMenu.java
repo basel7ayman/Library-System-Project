@@ -44,20 +44,20 @@ public class LibrarianMenu extends Menu {
     do {
       System.out.println("\n===== Welcome, " + user.getName() + " (Librarian) =====");
 
-      System.out.println("\nItems");
+      System.out.println("\n-{Items}-");
       System.out.println("1. Show all items");
       System.out.println("2. Search by title");
       System.out.println("3. Add an item");
       System.out.println("4. Remove an item");
 
-      System.out.println("\nLoans");
+      System.out.println("\n-{Loans}-");
       System.out.println("5. Return an item");
       System.out.println("6. Return all items of a customer");
       System.out.println("7. Show a customer's items");
       System.out.println("8. Late items");
       System.out.println("9. Report");
 
-      System.out.println("\nAccount");
+      System.out.println("\n-{Account}-");
       System.out.println("10. Change password");
       System.out.println("11. Log out");
 

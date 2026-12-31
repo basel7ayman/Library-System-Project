@@ -31,7 +31,7 @@ public class AdminMenu extends Menu {
 
     do {
       System.out.println("\n===== Welcome, " + user.getName() + " (Admin) =====");
-      System.out.println("Users");
+      System.out.println("-{Users}-");
       System.out.println("1. Show all users");
       System.out.println("2. Search user by name");
       System.out.println("3. Add a librarian");
@@ -39,11 +39,11 @@ public class AdminMenu extends Menu {
       System.out.println("5. Deactivate a user");
       System.out.println("6. Activate a user");
       System.out.println("7. Reset a user's password");
-      System.out.println("Items");
+      System.out.println("-{Items}-");
       System.out.println("8. Show all items");
       System.out.println("9. Search by title");
       System.out.println("10. Change loan period and fine");
-      System.out.println("Account");
+      System.out.println("-{Account}-");
       System.out.println("11. Change password");
       System.out.println("12. Log out");
       System.out.print("Choose: ");
