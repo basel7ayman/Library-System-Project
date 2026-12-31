@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 import model.Loan;
+import model.ItemBorrowStats;
 
 public class LoanDAO {
   public boolean borrowItem(Loan loan) throws SQLException {
@@ -235,11 +236,21 @@ public class LoanDAO {
     List<Loan> loans = new ArrayList<>();
 
     String sql = """
-        SELECT loan_id, user_id, item_id, borrow_date,
-          due_date, return_date, fine_amount
-        FROM loans
-        WHERE return_date IS NULL
-        AND due_date < CURRENT_DATE
+        SELECT
+            l.loan_id,
+            l.user_id,
+            l.item_id,
+            u.name AS customer_name,
+            l.borrow_date,
+            l.due_date,
+            l.return_date,
+            l.fine_amount
+        FROM loans l
+        INNER JOIN users u
+            ON l.user_id = u.user_id
+        WHERE l.return_date IS NULL
+        AND l.due_date < CURRENT_DATE
+        ORDER BY l.due_date
         """;
 
     try (Connection connection = DBConnection.getConnection();
@@ -252,6 +263,7 @@ public class LoanDAO {
             resultSet.getInt("loan_id"),
             resultSet.getInt("user_id"),
             resultSet.getInt("item_id"),
+            resultSet.getString("customer_name"),
             resultSet.getDate("borrow_date").toLocalDate(),
             resultSet.getDate("due_date").toLocalDate(),
             null,
@@ -516,5 +528,40 @@ public class LoanDAO {
     }
 
     return statistics;
+  }
+
+  public List<ItemBorrowStats> getMostBorrowedItems() throws SQLException {
+
+    List<ItemBorrowStats> items = new ArrayList<>();
+
+    String sql = """
+        SELECT
+            i.item_id,
+            i.title,
+            COUNT(l.loan_id) AS borrow_count
+        FROM items i
+        INNER JOIN loans l
+            ON i.item_id = l.item_id
+        GROUP BY i.item_id, i.title
+        ORDER BY borrow_count DESC, i.item_id ASC
+        LIMIT 3
+        """;
+
+    try (Connection connection = DBConnection.getConnection();
+        PreparedStatement statement = connection.prepareStatement(sql);
+        ResultSet resultSet = statement.executeQuery()) {
+
+      while (resultSet.next()) {
+
+        ItemBorrowStats item = new ItemBorrowStats(
+            resultSet.getInt("item_id"),
+            resultSet.getString("title"),
+            resultSet.getLong("borrow_count"));
+
+        items.add(item);
+      }
+    }
+
+    return items;
   }
 }

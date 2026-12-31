@@ -1,2 +1,3 @@
 USE LibrarySystem;
-    SELECT * FROM items;
+    -- ALTER TABLE users AUTO_INCREMENT = 1;
+    -- DELETE FROM users;

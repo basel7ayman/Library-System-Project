@@ -5,6 +5,7 @@ import model.User;
 
 import java.sql.SQLException;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import dao.UserDAO;
 import model.Admin;
@@ -150,7 +151,13 @@ public class UserService {
       throw new IllegalArgumentException("Search name cannot be empty");
     }
 
-    return userDAO.searchUsersByName(name.trim());
+    List<User> results = userDAO.getAllUsers()
+        .stream()
+        .filter(user -> user.getName()
+            .toLowerCase()
+            .contains(name))
+        .collect(Collectors.toList());
+    return results;
   }
 
   public boolean resetUserPassword(int userId, String newPassword)

@@ -7,14 +7,20 @@ import model.Item;
 import model.Loan;
 import model.Magazine;
 import model.User;
+import model.ItemBorrowStats;
+
 import service.ItemService;
 import service.LoanService;
 import service.UserService;
 
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
+
+import exception.InvalidSearchException;
 
 public class LibrarianMenu extends Menu {
 
@@ -78,6 +84,9 @@ public class LibrarianMenu extends Menu {
           case 11 -> System.out.println("Logging out...");
           default -> System.out.println("Invalid option.");
         }
+
+      } catch (InvalidSearchException e) {
+        System.out.println("Search error: " + e.getMessage());
 
       } catch (SQLException e) {
         System.out.println("Database error: " + e.getMessage());
@@ -262,11 +271,17 @@ public class LibrarianMenu extends Menu {
     System.out.println("\n========== OVERDUE LOANS ==========");
 
     for (Loan loan : loans) {
+
+      long daysLate = ChronoUnit.DAYS.between(
+          loan.getDueDate(),
+          LocalDate.now());
+
       System.out.println("Loan ID: " + loan.getId());
-      System.out.println("Customer ID: " + loan.getUserId());
+      System.out.println("Customer: " + loan.getCustomerName());
       System.out.println("Item ID: " + loan.getItemId());
       System.out.println("Borrow Date: " + loan.getBorrowDate());
       System.out.println("Due Date: " + loan.getDueDate());
+      System.out.println("Days Late: " + daysLate);
       System.out.println("-----------------------------");
     }
   }
@@ -275,6 +290,42 @@ public class LibrarianMenu extends Menu {
 
     Map<String, Integer> loanStats = loanService.getLoanStatistics();
     Map<String, Long> fineStats = loanService.getFineStatistics();
+
+    Map<String, int[]> itemStats = itemService.getItemStatisticsByType();
+
+    List<ItemBorrowStats> mostBorrowedItems = loanService.getMostBorrowedItems();
+
+    System.out.println("\n========== LIBRARY REPORT ==========");
+
+    System.out.println("\n========== ITEMS BY TYPE ==========");
+
+    for (Map.Entry<String, int[]> entry : itemStats.entrySet()) {
+
+      String type = entry.getKey();
+      int itemCount = entry.getValue()[0];
+      int totalCopies = entry.getValue()[1];
+
+      System.out.println(type + ":");
+      System.out.println("  Number of Items: " + itemCount);
+      System.out.println("  Total Copies: " + totalCopies);
+    }
+
+    System.out.println("\n========== TOP 3 MOST BORROWED ITEMS ==========");
+
+    if (mostBorrowedItems.isEmpty()) {
+      System.out.println("No borrowing records found.");
+    } else {
+      int rank = 1;
+
+      for (ItemBorrowStats item : mostBorrowedItems) {
+
+        System.out.println(rank + ". " + item.title());
+        System.out.println("   Item ID: " + item.itemId());
+        System.out.println("   Borrowed: " + item.borrowCount() + " times");
+
+        rank++;
+      }
+    }
 
     System.out.println("\n========== LOAN REPORT ==========");
 

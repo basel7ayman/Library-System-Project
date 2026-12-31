@@ -7,6 +7,7 @@ public class Loan {
     private int id;
     private int userId;
     private int itemId;
+    private String customerName;
 
     private LocalDate borrowDate;
     private LocalDate dueDate;
@@ -18,9 +19,19 @@ public class Loan {
             LocalDate borrowDate, LocalDate dueDate,
             LocalDate returnDate, int fineAmount) {
 
+        this(id, userId, itemId, null,
+                borrowDate, dueDate, returnDate, fineAmount);
+    }
+
+    public Loan(int id, int userId, int itemId,
+            String customerName,
+            LocalDate borrowDate, LocalDate dueDate,
+            LocalDate returnDate, int fineAmount) {
+
         this.id = id;
         this.userId = userId;
         this.itemId = itemId;
+        this.customerName = customerName;
         this.borrowDate = borrowDate;
         this.dueDate = dueDate;
         this.returnDate = returnDate;
@@ -39,6 +50,10 @@ public class Loan {
 
     public int getItemId() {
         return itemId;
+    }
+
+    public String getCustomerName() {
+        return customerName;
     }
 
     public LocalDate getBorrowDate() {

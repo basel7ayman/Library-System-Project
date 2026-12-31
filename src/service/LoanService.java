@@ -5,6 +5,7 @@ import dao.ItemDAO;
 import model.Item;
 import model.Loan;
 import model.User;
+import model.ItemBorrowStats;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -26,18 +27,11 @@ public class LoanService {
 
   private void validateActiveCustomer(int userId) throws SQLException {
 
-    User customer = null;
-
-    for (User user : userService.getAllUsers()) {
-      if (user.getId() == userId) {
-        customer = user;
-        break;
-      }
-    }
-
-    if (customer == null) {
-      throw new IllegalArgumentException("Customer does not exist");
-    }
+    User customer = userService.getAllUsers()
+        .stream()
+        .filter(user -> user.getId() == userId)
+        .findFirst()
+        .orElseThrow(() -> new IllegalArgumentException("Customer does not exist"));
 
     if (!customer.isActive()) {
       throw new IllegalStateException("Customer account is inactive");
@@ -65,32 +59,26 @@ public class LoanService {
           "Customer cannot borrow more than 3 items");
     }
 
-    for (Loan loan : activeLoans) {
-      if (loan.getDueDate().isBefore(borrowDate)) {
-        throw new IllegalStateException(
-            "Customer has an overdue item");
-      }
+    boolean hasOverdueLoan = activeLoans.stream()
+        .anyMatch(loan -> loan.getDueDate().isBefore(borrowDate));
+
+    if (hasOverdueLoan) {
+      throw new IllegalStateException("Customer has an overdue item");
     }
 
-    for (Loan loan : activeLoans) {
-      if (loan.getItemId() == itemId) {
-        throw new IllegalStateException(
-            "Customer already borrowed this item");
-      }
+    boolean alreadyBorrowed = activeLoans.stream()
+        .anyMatch(loan -> loan.getItemId() == itemId);
+
+    if (alreadyBorrowed) {
+      throw new IllegalStateException(
+          "Customer already borrowed this item");
     }
 
-    Item requestedItem = null;
-
-    for (Item item : itemDAO.getAllItems()) {
-      if (item.getId() == itemId) {
-        requestedItem = item;
-        break;
-      }
-    }
-
-    if (requestedItem == null) {
-      throw new IllegalArgumentException("Item does not exist");
-    }
+    Item requestedItem = itemDAO.getAllItems()
+        .stream()
+        .filter(item -> item.getId() == itemId)
+        .findFirst()
+        .orElseThrow(() -> new IllegalArgumentException("Item does not exist"));
 
     if (requestedItem.getAvailableCopies() <= 0) {
       throw new IllegalStateException("No available copies");
@@ -207,5 +195,9 @@ public class LoanService {
     }
 
     return loanDAO.getActiveLoansByUser(userId);
+  }
+
+  public List<ItemBorrowStats> getMostBorrowedItems() throws SQLException {
+    return loanDAO.getMostBorrowedItems();
   }
 }

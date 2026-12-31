@@ -2,7 +2,9 @@
 package service;
 
 import dao.ItemDAO;
+import exception.InvalidSearchException;
 import model.Item;
+import java.util.stream.Collectors;
 
 import java.sql.SQLException;
 import java.util.List;
@@ -50,14 +52,21 @@ public class ItemService {
     return itemDAO.getAllItems();
   }
 
-  public List<Item> searchItemsByTitle(String searchTitle)
-      throws SQLException {
+  public List<Item> searchItemsByTitle(String searchTitle) throws SQLException {
 
     if (searchTitle == null || searchTitle.isBlank()) {
-      return itemDAO.getAllItems();
+      throw new InvalidSearchException(
+          "Search title cannot be empty.");
     }
 
-    return itemDAO.searchItemsByTitle(searchTitle.trim());
+    String keyword = searchTitle.trim().toLowerCase();
+
+    return itemDAO.getAllItems()
+        .stream()
+        .filter(item -> item.getTitle()
+            .toLowerCase()
+            .contains(keyword))
+        .collect(Collectors.toList());
   }
 
   public boolean removeItem(int itemId) throws SQLException {
