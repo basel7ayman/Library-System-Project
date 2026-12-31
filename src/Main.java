@@ -12,11 +12,75 @@ import menu.Menu;
 
 public class Main {
 
+  private static boolean createFirstAdmin(
+      Scanner scanner,
+      UserService userService) {
+
+    System.out.println("\n===== FIRST ADMIN SETUP =====");
+
+    System.out.print("Enter name: ");
+    String name = scanner.nextLine();
+
+    System.out.print("Enter phone: ");
+    String phone = scanner.nextLine();
+
+    System.out.print("Enter username: ");
+    String username = scanner.nextLine();
+
+    System.out.print("Enter password: ");
+    String password = scanner.nextLine();
+
+    System.out.print("Confirm password: ");
+    String confirmation = scanner.nextLine();
+
+    if (!password.equals(confirmation)) {
+      System.out.println("Passwords do not match.");
+      return false;
+    }
+
+    try {
+      boolean created = userService.registerAdmin(
+          name,
+          phone,
+          username,
+          password);
+
+      if (created) {
+        System.out.println("First admin created successfully.");
+        return true;
+      }
+
+      System.out.println("First admin creation failed.");
+      return false;
+
+    } catch (IllegalArgumentException e) {
+      System.out.println("Invalid input: " + e.getMessage());
+      return false;
+
+    } catch (SQLException e) {
+      System.out.println("Database error: " + e.getMessage());
+      return false;
+    }
+  }
+
   public static void main(String[] args) {
 
     try (Scanner scanner = new Scanner(System.in)) {
 
       UserService userService = new UserService();
+
+      try {
+        if (userService.getAllUsers().isEmpty()) {
+          System.out.println("No users found. First admin setup required.");
+
+          if (!createFirstAdmin(scanner, userService)) {
+            return;
+          }
+        }
+      } catch (SQLException e) {
+        System.out.println("Database error: " + e.getMessage());
+        return;
+      }
 
       boolean running = true;
 
@@ -35,17 +99,19 @@ public class Main {
           case 1 -> {
             User user = login(scanner, userService);
 
-            if (user != null) {
-              Menu menu = switch (user.userRole()) {
-                case "CUSTOMER" -> new CustomerMenu(scanner);
-                case "LIBRARIAN" -> new LibrarianMenu(scanner);
-                case "ADMIN" -> new AdminMenu(scanner);
-                default -> throw new IllegalStateException(
-                    "Unknown user role: " + user.userRole());
-              };
-
-              menu.showMenu(user);
+            if (user == null) {
+              return;
             }
+
+            Menu menu = switch (user.userRole()) {
+              case "CUSTOMER" -> new CustomerMenu(scanner);
+              case "LIBRARIAN" -> new LibrarianMenu(scanner);
+              case "ADMIN" -> new AdminMenu(scanner);
+              default -> throw new IllegalStateException(
+                  "Unknown user role: " + user.userRole());
+            };
+
+            menu.showMenu(user);
           }
 
           case 2 -> register(scanner, userService);
