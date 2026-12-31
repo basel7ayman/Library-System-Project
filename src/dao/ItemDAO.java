@@ -5,7 +5,9 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.ResultSet;
 import java.util.List;
+import java.util.Map;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 
 import model.Book;
 import model.DVD;
@@ -130,16 +132,16 @@ public class ItemDAO {
     }
   }
 
-  public boolean removeItem(int itemId) throws SQLException{
+  public boolean removeItem(int itemId) throws SQLException {
     String sql = """
-    DELETE FROM items
-    WHERE item_id = ?
-    AND NOT EXISTS (
-      SELECT 1
-      FROM loans
-      WHERE loans.item_id = items.item_id
-    ); 
-    """;
+        DELETE FROM items
+        WHERE item_id = ?
+        AND NOT EXISTS (
+          SELECT 1
+          FROM loans
+          WHERE loans.item_id = items.item_id
+        );
+        """;
 
     try (Connection connection = DBConnection.getConnection();
         PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -147,6 +149,40 @@ public class ItemDAO {
 
       return statement.executeUpdate() == 1;
     }
-    
+
+  }
+
+  public Map<String, int[]> getItemStatisticsByType() throws SQLException {
+
+    Map<String, int[]> statistics = new LinkedHashMap<>();
+
+    String sql = """
+        SELECT
+            it.type_name,
+            COUNT(i.item_id) AS item_count,
+            COALESCE(SUM(i.total_copies), 0) AS total_copies
+        FROM item_types it
+        LEFT JOIN items i ON it.type_id = i.type_id
+        GROUP BY it.type_id, it.type_name
+        ORDER BY it.type_name
+        """;
+
+    try (Connection connection = DBConnection.getConnection();
+        PreparedStatement statement = connection.prepareStatement(sql);
+        ResultSet resultSet = statement.executeQuery()) {
+
+      while (resultSet.next()) {
+
+        String typeName = resultSet.getString("type_name");
+        int itemCount = resultSet.getInt("item_count");
+        int totalCopies = resultSet.getInt("total_copies");
+
+        statistics.put(
+            typeName,
+            new int[] { itemCount, totalCopies });
+      }
+    }
+
+    return statistics;
   }
 }

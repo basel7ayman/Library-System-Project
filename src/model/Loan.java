@@ -1,7 +1,6 @@
 package model;
 
 import java.time.LocalDate;
-import java.math.BigDecimal;
 
 public class Loan {
 
@@ -13,11 +12,11 @@ public class Loan {
     private LocalDate dueDate;
     private LocalDate returnDate;
 
-    private BigDecimal fineAmount;
+    private int fineAmount;
 
     public Loan(int id, int userId, int itemId,
             LocalDate borrowDate, LocalDate dueDate,
-            LocalDate returnDate, BigDecimal fineAmount) {
+            LocalDate returnDate, int fineAmount) {
 
         this.id = id;
         this.userId = userId;
@@ -54,7 +53,7 @@ public class Loan {
         return returnDate;
     }
 
-    public BigDecimal getFineAmount() {
+    public int getFineAmount() {
         return fineAmount;
     }
 
@@ -64,7 +63,7 @@ public class Loan {
         this.returnDate = returnDate;
     }
 
-    public void setFineAmount(BigDecimal fineAmount) {
+    public void setFineAmount(int fineAmount) {
         this.fineAmount = fineAmount;
     }
 }

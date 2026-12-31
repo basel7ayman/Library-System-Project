@@ -6,6 +6,7 @@ import model.Item;
 
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Map;
 
 public class ItemService {
 
@@ -66,5 +67,9 @@ public class ItemService {
     }
 
     return itemDAO.removeItem(itemId);
+  }
+
+  public Map<String, int[]> getItemStatisticsByType() throws SQLException {
+    return itemDAO.getItemStatisticsByType();
   }
 }

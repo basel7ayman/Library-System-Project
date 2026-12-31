@@ -1,46 +1,69 @@
-import java.sql.SQLException;
 
-import model.Customer;
+import java.sql.SQLException;
+import java.util.Scanner;
+
 import model.User;
 import service.UserService;
+import menu.AdminMenu;
+import menu.CustomerMenu;
+import menu.LibrarianMenu;
+import menu.Menu;
 
 public class Main {
+
   public static void main(String[] args) {
 
-    // UserService userService = new UserService();
+    try (Scanner scanner = new Scanner(System.in)) {
 
-    // try {
-    // Customer customer = new Customer(
-    // 0,
-    // "Basel",
-    // "01007402801",
-    // "basel7ayman",
-    // null
-    // );
+      UserService userService = new UserService();
 
-    // boolean added = userService.registerCustomer(customer, "123456789");
+      int attempts = 3;
+      User user = null;
 
-    // if (added) {
-    // System.out.println("User registered successfully!");
-    // } else {
-    // System.out.println("Registration failed!");
-    // }
+      while (attempts > 0) {
 
-    // } catch (SQLException e) {
-    // e.printStackTrace();
-    // }
-    // try {
-    //   User user = userService.login("basel7ayman", "1234567890");
-    //   if (user != null) {
-    //     System.out.println("Login successful!");
-    //     System.out.println("Welcome " + user.getName());
-    //     System.out.println("Username: " + user.getUsername());
-    //     System.out.println("Role: " + user.userRole());
-    //   } else {
-    //     System.out.println("Login failed! Invalid credentials or inactive account.");
-    //   }
-    // } catch (SQLException e) {
-    //   e.printStackTrace();
-    // }
+        System.out.print("Username: ");
+        String username = scanner.nextLine();
+
+        System.out.print("Password: ");
+        String password = scanner.nextLine();
+
+        try {
+          user = userService.login(username, password);
+
+          if (user != null) {
+            System.out.println("\nLogin successful!");
+            System.out.println("Welcome " + user.getName());
+            break;
+          }
+
+          attempts--;
+          System.out.println("Invalid credentials or inactive account.");
+          System.out.println("Remaining attempts: " + attempts);
+
+        } catch (SQLException e) {
+          System.out.println("Database error: " + e.getMessage());
+          return;
+        }
+      }
+
+      if (user == null) {
+        System.out.println("Maximum login attempts reached.");
+        return;
+      }
+
+      Menu menu = switch (user.userRole()) {
+        case "CUSTOMER" -> new CustomerMenu(scanner);
+        case "LIBRARIAN" -> new LibrarianMenu(scanner);
+        case "ADMIN" -> new AdminMenu(scanner);
+        default -> null;
+      };
+
+      if (menu != null) {
+        menu.showMenu(user);
+      } else {
+        System.out.println("Invalid user role.");
+      }
+    }
   }
 }

@@ -151,4 +151,31 @@ public class UserDAO {
       return statement.executeUpdate() == 1;
     }
   }
+
+  public List<User> searchUsersByName(String name) throws SQLException {
+
+    List<User> users = new ArrayList<>();
+
+    String sql = """
+        SELECT user_id, name, phone, username,
+        password_hash, role, is_active
+        FROM users
+        WHERE name LIKE ?
+        """;
+
+    try (Connection connection = DBConnection.getConnection();
+        PreparedStatement statement = connection.prepareStatement(sql)) {
+
+      statement.setString(1, "%" + name + "%");
+
+      try (ResultSet resultSet = statement.executeQuery()) {
+
+        while (resultSet.next()) {
+          users.add(mapResultSetToUser(resultSet));
+        }
+      }
+    }
+
+    return users;
+  }
 }
