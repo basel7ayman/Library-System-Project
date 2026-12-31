@@ -10,6 +10,6 @@ import model.Loan;
 public class LoanDAO {
 
   public boolean borrowItem(Loan loan) throws SQLException {
-
+return false;
   }
 }
