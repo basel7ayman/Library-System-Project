@@ -1,42 +1,46 @@
-import java.util.List;
 import java.sql.SQLException;
 
-import model.Book;
-import model.Item;
-import dao.ItemDAO;
+import model.Customer;
+import model.User;
+import service.UserService;
 
 public class Main {
   public static void main(String[] args) {
-    ItemDAO items = new ItemDAO();
 
-    try {
-      Book book = new Book( "Clean Code2", 5);
+    // UserService userService = new UserService();
 
-      boolean added = items.addItem(book);
+    // try {
+    // Customer customer = new Customer(
+    // 0,
+    // "Basel",
+    // "01007402801",
+    // "basel7ayman",
+    // null
+    // );
 
-      System.out.println("Book added: " + added);
+    // boolean added = userService.registerCustomer(customer, "123456789");
 
-    } catch (SQLException e) {
-      e.printStackTrace();
-    }
+    // if (added) {
+    // System.out.println("User registered successfully!");
+    // } else {
+    // System.out.println("Registration failed!");
+    // }
 
-    try {
-      System.out.println("Fetching items...");
-
-      List<Item> itemsarr = items.getAllItems();
-
-      System.out.println("Items found: " + itemsarr.size());
-
-      for (Item item : itemsarr) {
-        System.out.println(item.getId() + " | "
-            + item.getTitle() + " | "
-            + item.getItemType() + " | "
-            + item.getTotalCopies() + " | "
-            + item.getAvailableCopies());
-      }
-
-    } catch (SQLException e) {
-      e.printStackTrace();
-    }
+    // } catch (SQLException e) {
+    // e.printStackTrace();
+    // }
+    // try {
+    //   User user = userService.login("basel7ayman", "1234567890");
+    //   if (user != null) {
+    //     System.out.println("Login successful!");
+    //     System.out.println("Welcome " + user.getName());
+    //     System.out.println("Username: " + user.getUsername());
+    //     System.out.println("Role: " + user.userRole());
+    //   } else {
+    //     System.out.println("Login failed! Invalid credentials or inactive account.");
+    //   }
+    // } catch (SQLException e) {
+    //   e.printStackTrace();
+    // }
   }
 }
